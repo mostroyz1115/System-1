@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", system-ui, sans-serif;
+  --color-ink: #16202e;
+  --color-paper: #e9eef3;
+  --color-teal: #0d7a6b;
+  --color-amber: #c98a12;
+  --color-rust: #b4432f;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); }
+.tnum { font-variant-numeric: tabular-nums; }
+button:focus-visible { outline: 3px solid var(--color-amber); outline-offset: 2px; }
+
+/* ปฏิทินลางาน (FullCalendar) */
+.fc {
+  --fc-border-color: rgb(22 32 46 / 0.12);
+  --fc-today-bg-color: rgb(201 138 18 / 0.12);
+  --fc-button-bg-color: var(--color-ink);
+  --fc-button-border-color: var(--color-ink);
+  --fc-button-hover-bg-color: #2a3a52;
+  --fc-button-hover-border-color: #2a3a52;
+  --fc-button-active-bg-color: #2a3a52;
+  --fc-button-active-border-color: #2a3a52;
+  font-family: inherit;
+}
+.fc .fc-toolbar-title { font-size: 1.25rem; font-weight: 600; }
+.fc .fc-daygrid-day:not(.fc-day-past) { cursor: pointer; }
+.fc .fc-day-past { background: rgb(22 32 46 / 0.04); }
+.fc .fc-event.leave-mine { background: var(--color-teal); border-color: var(--color-teal); color: #fff; }
+.fc .fc-event.leave-other { background: #5b6b7f; border-color: #5b6b7f; color: #fff; }
+.fc .fc-event { padding: 1px 4px; }

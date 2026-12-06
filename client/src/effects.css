@@ -1,0 +1,21 @@
+/* ไอคอนเด้งเมื่อเอาเมาส์ชี้ (หรือโฟกัสด้วยคีย์บอร์ด) ที่ปุ่มแม่ซึ่งมี class "group" */
+@keyframes icon-bounce {
+  0%   { transform: translateY(0) scale(1); }
+  30%  { transform: translateY(-5px) scale(1.12); } /* เด้งขึ้น: ปรับความสูงที่ -5px */
+  55%  { transform: translateY(0) scale(0.96); }
+  75%  { transform: translateY(-2px) scale(1.04); } /* เด้งซ้ำเบาๆ */
+  100% { transform: translateY(0) scale(1); }
+}
+
+.group:hover .icon-bounce,
+.group:focus-visible .icon-bounce {
+  animation: icon-bounce 0.55s ease-out; /* ปรับความเร็วที่ 0.55s */
+}
+
+/* ผู้ใช้ที่ตั้งค่าเครื่องให้ลดการเคลื่อนไหว จะไม่เห็นการเด้ง */
+/* @media (prefers-reduced-motion: reduce) {
+  .group:hover .icon-bounce,
+  .group:focus-visible .icon-bounce {
+    animation: none;
+  }
+} */

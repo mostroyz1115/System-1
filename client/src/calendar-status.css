@@ -1,0 +1,14 @@
+/*
+ * สีสถานะบนปฏิทินรายเดือน (มีข้อความกำกับทุกช่อง ไม่ใช้สีอย่างเดียว)
+ * FullCalendar กำหนดสีตัวอักษรของกิจกรรมผ่านตัวแปร --fc-event-text-color
+ * จึงต้องตั้งตัวแปรนี้ด้วย ไม่ใช่แค่ color
+ */
+.fc .fc-event.st-complete    { background: #0d7a6b; border-color: #0d7a6b; --fc-event-text-color: #fff;    color: #fff; }
+.fc .fc-event.st-working     { background: #c98a12; border-color: #c98a12; --fc-event-text-color: #16202e; color: #16202e; }
+.fc .fc-event.st-on_break    { background: #c98a12; border-color: #c98a12; --fc-event-text-color: #16202e; color: #16202e; }
+.fc .fc-event.st-short       { background: #b45309; border-color: #b45309; --fc-event-text-color: #fff;    color: #fff; }
+.fc .fc-event.st-forgot_out  { background: #b4432f; border-color: #b4432f; --fc-event-text-color: #fff;    color: #fff; }
+.fc .fc-event.st-absent      { background: #eef1f5; border-color: #c3ccd7; --fc-event-text-color: #5b6b7f; color: #5b6b7f; }
+.fc .fc-event.st-leave       { background: #0369a1; border-color: #0369a1; --fc-event-text-color: #fff;    color: #fff; }
+.fc .fc-event.st-not_started { background: #e3e8ee; border-color: #9aa7b6; --fc-event-text-color: #16202e; color: #16202e; }
+.fc .fc-event { cursor: pointer; font-size: 0.8rem; }

@@ -1,0 +1,19 @@
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema(
+  {
+    googleId: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true },
+    name: String,
+    picture: String,
+    // employee < admin < manager
+    role: { type: String, enum: ["pending", "employee", "admin", "manager"], default: "pending" },
+    // ตำแหน่งงาน (เช่น พนักงานขาย, ช่างเทคนิค) Manager เป็นผู้กำหนด
+    position: { type: String, trim: true, maxlength: 100, default: "" },
+    // เงินเดือน (บาท/เดือน) ข้อมูลอ่อนไหว: เปิดให้เฉพาะ Manager ผ่าน /api/manager เท่านั้น
+    salary: { type: Number, min: 0, default: null },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model("User", userSchema);

@@ -1,0 +1,61 @@
+/*
+ * โหมดมืด: ใช้เมื่อ <html data-theme="dark">
+ * Tailwind ใช้ตัวแปรสีเหล่านี้กับทุก class (bg-white, text-ink, border-ink/20 ฯลฯ)
+ * จึงสลับสีของทั้งหน้าได้โดยไม่ต้องแก้ class ในแต่ละหน้า
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark; /* ช่องกรอก ปฏิทินวันที่ แถบเลื่อน ของเบราว์เซอร์ เป็นสีมืดด้วย */
+  --color-ink: #e7ecf3;    /* ตัวอักษรหลัก / เส้น / พื้นโปร่งใส */
+  --color-paper: #0d1420;  /* พื้นหลังหน้า และกล่องย่อยในการ์ด */
+  --color-white: #172131;  /* พื้นการ์ด ช่องกรอก */
+  --color-teal: #34c3ab;
+  --color-amber: #e0a52b;
+  --color-rust: #ff8f78;
+}
+
+/* การ์ดสีเข้ม (bg-ink: การ์ดนาฬิกา ปุ่มแท็บที่เลือก ฯลฯ) คงเป็นสีกรมท่า ตัวอักษรขาว
+   และคืนค่าสีภายในการ์ดให้เป็นแบบโหมดสว่าง เพื่อให้ปุ่มและตัวอักษรข้างในอ่านชัด */
+[data-theme="dark"] .bg-ink {
+  background-color: #24344d;
+  --color-ink: #16202e;
+  --color-white: #ffffff;
+  --color-teal: #0d7a6b;
+}
+
+/* ฉากหลังหน้าต่างป๊อปอัป */
+[data-theme="dark"] .bg-ink\/60 {
+  background-color: rgb(0 0 0 / 0.65);
+}
+
+/* ---------- ปฏิทิน (FullCalendar) ---------- */
+[data-theme="dark"] .fc {
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgb(231 236 243 / 0.06);
+  --fc-neutral-text-color: rgb(231 236 243 / 0.7);
+  --fc-border-color: rgb(231 236 243 / 0.16);
+  --fc-highlight-color: rgb(52 195 171 / 0.22);
+  --fc-today-bg-color: rgb(224 165 43 / 0.14);
+  --fc-button-text-color: #16202e; /* ปุ่มเป็นสีอ่อน (ink) ตัวอักษรจึงเป็นสีเข้ม */
+  --fc-button-hover-bg-color: #c3cfdd;
+  --fc-button-hover-border-color: #c3cfdd;
+  --fc-button-active-bg-color: #c3cfdd;
+  --fc-button-active-border-color: #c3cfdd;
+}
+[data-theme="dark"] .fc .fc-daygrid-day-number,
+[data-theme="dark"] .fc .fc-col-header-cell-cushion {
+  color: inherit;
+}
+[data-theme="dark"] .fc .fc-day-past { background: rgb(255 255 255 / 0.03); }
+
+[data-theme="dark"] .fc .fc-event.leave-mine {
+  --fc-event-text-color: #0d1420;
+  color: #0d1420;
+}
+[data-theme="dark"] .fc .fc-event.st-absent {
+  background: #202c3f; border-color: #3b4a63;
+  --fc-event-text-color: #a9b6c8; color: #a9b6c8;
+}
+[data-theme="dark"] .fc .fc-event.st-not_started {
+  background: #2a3750; border-color: #445574;
+  --fc-event-text-color: #e7ecf3; color: #e7ecf3;
+}
