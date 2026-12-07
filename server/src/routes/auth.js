@@ -34,6 +34,7 @@ router.post("/google", async (req, res) => {
     let user = await User.findOne({ googleId: p.sub });
     if (user) {
       user.set({ email: p.email, name: p.name, picture: p.picture });
+      if (!user.nameEdited) user.name = p.name;
       if (isManager) user.role = "manager";
       await user.save();
     } else {

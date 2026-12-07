@@ -6,6 +6,8 @@ import Leave from "../models/Leave.js";
 import SalaryLog from "../models/SalaryLog.js";
 import PayAddition from "../models/PayAddition.js";
 import additionsRoutes from "./additions.js";
+import staffRoutes from "./staff.js";
+import WorkExtension from "../models/WorkExtension.js";
 import { requireAuth, requireManager } from "../lib/auth.js";
 import { dateKey, monthKeys, weekKeys, isValidKey, buildMonth } from "../lib/week.js";
 import { buildPayroll } from "../lib/payroll.js";
@@ -16,6 +18,7 @@ router.use(requireAuth, requireManager);
 
 // ค่าคอม/เงินเพิ่มให้พนักงาน: /api/manager/pay/...
 router.use("/pay", additionsRoutes);
+router.use("/staff", staffRoutes);
 
 const ASSIGNABLE = ["pending", "employee", "admin"];
 // ส่ง error ที่ไม่คาดคิดไปที่ error handler แทนที่จะทำให้ server หยุดทำงาน
@@ -156,13 +159,14 @@ router.get("/payroll", wrap(async (req, res) => {
   }
 
   const range = { $gte: from, $lte: to };
-  const [users, records, leaves, additions] = await Promise.all([
+  const [users, records, leaves, additions, extensions] = await Promise.all([
     User.find().sort({ name: 1 }),
     Attendance.find({ date: range }),
     Leave.find({ date: range, status: { $ne: "rejected" } }),
     PayAddition.find({ date: range, status: "active" }),
+    WorkExtension.find({ date: range, status: "active" }),
   ]);
-  res.json(buildPayroll({ kind, from, to, users, records, leaves, additions }));
+  res.json(buildPayroll({ kind, from, to, users, records, leaves, additions, extensions }));
 }));
 
 // สถานะรายวันของพนักงาน 1 คน ทั้งเดือน (?month=YYYY-MM) พร้อมเงินเดือน

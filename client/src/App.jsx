@@ -18,17 +18,28 @@ import Additions from "./Additions.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import "./effects.css";
 
+// อ่านข้อมูลผู้ใช้ที่เก็บไว้ในเบราว์เซอร์ ถ้าค่าเสีย (เช่นเป็นข้อความ "undefined") ให้ล้างทิ้ง
+// ไม่ให้หน้าเว็บขาวทั้งหน้า
+function loadUser() {
+  try {
+    const u = JSON.parse(localStorage.getItem("user") || "null");
+    return u && typeof u === "object" ? u : null;
+  } catch {
+    localStorage.removeItem("user");
+    return null;
+  }
+}
+
 const ROLE_LABEL = { pending: "รออนุมัติ", employee: "พนักงาน", admin: "Admin", manager: "Manager" };
 
 export default function App() {
-  const [user, setUser] = useState(() =>
-    JSON.parse(localStorage.getItem("user") || "null"),
-  );
+  const [user, setUser] = useState(loadUser);
   const [tab, setTab] = useState("me");
   const [viewUser, setViewUser] = useState(null); // พนักงานที่ Manager กดดูรายเดือน
   const [error, setError] = useState("");
 
   function save(u) {
+    if (!u) return; // เซิร์ฟเวอร์ตอบกลับไม่มีข้อมูลผู้ใช้ ไม่บันทึกค่าว่างทับของเดิม
     localStorage.setItem("user", JSON.stringify(u));
     setUser(u);
   }
@@ -47,6 +58,7 @@ export default function App() {
         method: "POST",
         body: { credential },
       });
+      if (!token || !user) throw new Error("เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง");
       localStorage.setItem("token", token);
       save(user);
     } catch (e) {

@@ -4,6 +4,7 @@ import Leave from "../models/Leave.js";
 import { requireAuth } from "../lib/auth.js";
 import User from "../models/User.js";
 import PayAddition from "../models/PayAddition.js";
+import WorkExtension from "../models/WorkExtension.js";
 import { REQUIRED_MIN, dateKey, weekKeys, isValidKey, buildDay, buildWeek } from "../lib/week.js";
 import { buildPayroll } from "../lib/payroll.js";
 import { leaveHours } from "../lib/leave.js";
@@ -92,26 +93,25 @@ router.get("/summary", async (req, res, next) => {
     const range = { $gte: from, $lte: to };
     const userId = req.user.id;
 
-    const [me, records, leaves, additions] = await Promise.all([
+    const [me, records, leaves, additions, extensions] = await Promise.all([
       User.findById(userId),
       Attendance.find({ userId, date: range }),
       Leave.find({ userId, date: range, status: { $ne: "rejected" } }),
       PayAddition.find({ userId, date: range, status: "active" }).sort({ date: 1, createdAt: 1 }),
+      WorkExtension.find({ userId, date: range, status: "active" }).sort({ date: 1, startTime: 1 }),
     ]);
     if (!me) return res.status(404).json({ message: "ไม่พบผู้ใช้" });
 
     // ใช้ฟังก์ชันเดียวกับหน้าสรุปเงินเดือนของ Manager ตัวเลขจึงตรงกัน
-    const payroll = buildPayroll({ kind: "week", from, to, users: [me], records, leaves, additions, now });
+    const payroll = buildPayroll({ kind: "week", from, to, users: [me], records, leaves, additions, extensions, now });
     const row = payroll.rows[0];
 
     const recBy = Object.fromEntries(records.map((r) => [r.date, r]));
     const leaveBy = Object.fromEntries(leaves.map((l) => [l.date, l]));
-    const days = keys.map((k) => {
-      const d = buildDay(k, recBy[k], leaveBy[k], now);
-      const lh = leaveBy[k] ? leaveHours(leaveBy[k]) : 0;
-      return { ...d, leaveHours: lh };
-    });
-
+    const days = keys.map((k) => ({
+      ...buildDay(k, recBy[k], leaveBy[k], now),
+      leaveHours: leaveBy[k] ? leaveHours(leaveBy[k]) : 0,
+    }));
 
     res.json({
       period: payroll.period,
@@ -119,20 +119,27 @@ router.get("/summary", async (req, res, next) => {
       pay: {
         hasRate: row.hourlyRate !== null,
         hourlyRate: row.hourlyRate,
-        payableHours: row.payableHours,
-        paidLeave: payroll.rule.paidLeave,
         workedHours: row.workedHours,
         workedDays: row.workedDays,
         forgotOutDays: row.forgotOutDays,
+        hasSchedule: row.hasSchedule,
+        outsideHours: row.outsideHours,
         leaveHours: row.leaveHours,
+        paidLeave: payroll.rule.paidLeave,
+        payableHours: row.payableHours,
         hoursPay: row.hoursPay,
         additionsTotal: row.additions,
         deductionsTotal: row.deductions,
         net: row.net,
       },
+      schedule: (me.schedule ?? []).map((e) => ({ day: e.day, start: e.start, end: e.end })),
+      extensions: extensions.map((e) => ({
+        id: e.id, date: e.date, startTime: e.startTime, endTime: e.endTime, note: e.note,
+      })),
       additions: additions.map((a) => ({
         id: a.id, itemName: a.itemName, amount: a.amount,
-        kind: a.kind ?? "addition", date: a.date, note: a.note,
+        kind: a.kind ?? "addition",
+        date: a.date, note: a.note,
       })),
     });
   } catch (e) {

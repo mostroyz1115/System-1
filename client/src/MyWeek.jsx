@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
 import { STATUS, fmtDay, fmtTime, fmtDuration } from "./utils.js";
-import { num, baht, fmtDate, todayKey } from "./format.js";
+import { num, baht, fmtDate, todayKey, summarizeSchedule } from "./format.js";
 
 const shiftDays = (k, n) => {
   const [y, m, d] = k.split("-").map(Number);
@@ -84,14 +84,33 @@ export default function MyWeek() {
 }
 
 function Banner({ data }) {
-  const { pay, period } = data;
+  const { pay, period, schedule, extensions } = data;
+  const sched = summarizeSchedule(schedule);
   return (
     <div className="mt-4 grid gap-2">
       <p role="status" className="rounded-xl bg-paper px-3 py-2 text-sm">
         {pay.workedHours > 0
-          ? <>ทำงานแล้ว <strong>{fmtH(pay.workedHours)} ชม.</strong> ใน {pay.workedDays} วัน</>
+          ? <>ทำงานแล้ว <strong>{fmtH(pay.workedHours)} ชม.</strong> ใน {pay.workedDays} วัน
+            {pay.hasSchedule && <> (คิดเงิน <strong>{fmtH(pay.payableHours)} ชม.</strong>)</>}</>
           : "ยังไม่มีชั่วโมงทำงานในสัปดาห์นี้"}
       </p>
+      <p className="text-sm text-ink/70">
+        {sched ? <>เวลาทำงานที่กำหนด: <span className="tnum">{sched}</span></> : "ยังไม่ได้กำหนดเวลาทำงาน (นับทุกชั่วโมงที่ทำจริง)"}
+      </p>
+      {extensions.length > 0 && (
+        <p className="text-sm text-ink/70">
+          เวลาทำงานที่เพิ่มให้:{" "}
+          {extensions.map((e, i) => (
+            <span key={e.id} className="tnum">{i > 0 && " · "}{fmtDay(e.date)} {e.startTime}–{e.endTime}</span>
+          ))}
+        </p>
+      )}
+      {pay.outsideHours > 0 && (
+        <p role="status" className="rounded-xl bg-amber/15 px-3 py-2 text-sm">
+          ทำงานนอกเวลาที่กำหนด <strong>{fmtH(pay.outsideHours)} ชม.</strong> ไม่คิดเงิน
+          ถ้าได้รับอนุญาตให้ทำเพิ่ม ให้แจ้งผู้จัดการเพื่อเพิ่มเวลาทำงานให้
+        </p>
+      )}
       {pay.forgotOutDays > 0 && (
         <p role="alert" className="rounded-xl bg-rust/10 px-3 py-2 text-sm">
           มี {pay.forgotOutDays} วันที่ลืมกดออกงาน ชั่วโมงของรอบนั้นยังไม่ถูกนับ กรุณาแจ้งผู้จัดการ
@@ -106,14 +125,8 @@ function Banner({ data }) {
   );
 }
 
-function Pay({ data }) {
-  const { pay, additions } = data;
-  const row = "flex items-baseline justify-between gap-4 py-3";
-  const plus = additions.filter((a) => (a.kind ?? "addition") === "addition");
-  const minus = additions.filter((a) => a.kind === "deduction");
-
-
-  const List = ({ items, sign, color }) => (
+function ItemList({ items, sign, color }) {
+  return (
     <ul className="mt-1 grid gap-1 text-sm">
       {items.map((a) => (
         <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -126,9 +139,17 @@ function Pay({ data }) {
       ))}
     </ul>
   );
+}
+
+function Pay({ data }) {
+  const { pay, additions } = data;
+  const row = "flex items-baseline justify-between gap-4 py-3";
+  const plusItems = additions.filter((a) => (a.kind ?? "addition") === "addition");
+  const minusItems = additions.filter((a) => a.kind === "deduction");
+
   return (
     <section className="bg-white rounded-3xl p-6 sm:p-8">
-      <h3 className="text-lg font-semibold">เงินสัปดาห์นี้</h3>
+      <h3 className="text-lg font-semibold">เงินสัปดาห์นี้ (ประมาณการ)</h3>
 
       {!pay.hasRate && (
         <p className="mt-3 text-sm rounded-xl bg-amber/15 px-3 py-2">
@@ -145,6 +166,11 @@ function Pay({ data }) {
                 ? `${fmtH(pay.payableHours)} ชม. × ${num(pay.hourlyRate)} บาท/ชม.`
                 : "—"}
             </span>
+            {pay.outsideHours > 0 && (
+              <span className="block text-sm text-ink/60">
+                ไม่นับชั่วโมงนอกเวลาที่กำหนด {fmtH(pay.outsideHours)} ชม.
+              </span>
+            )}
             {pay.leaveHours > 0 && !pay.paidLeave && (
               <span className="block text-sm text-ink/60">
                 ชั่วโมงลา {fmtH(pay.leaveHours)} ชม. ไม่นับเป็นค่าแรง
@@ -157,9 +183,9 @@ function Pay({ data }) {
         <div className={row}>
           <dt className="min-w-0">
             ได้เงินเพิ่ม
-            {plus.length === 0
+            {plusItems.length === 0
               ? <span className="block text-sm text-ink/60">ไม่มีเงินเพิ่มในสัปดาห์นี้</span>
-              : <List items={plus} sign="+" color="text-teal" />}
+              : <ItemList items={plusItems} sign="+" color="text-teal" />}
           </dt>
           <dd className="tnum font-medium text-teal">
             {pay.additionsTotal > 0 ? `+ ${num(pay.additionsTotal)}` : "—"}
@@ -169,9 +195,9 @@ function Pay({ data }) {
         <div className={row}>
           <dt className="min-w-0">
             ถูกหักเงิน
-            {minus.length === 0
+            {minusItems.length === 0
               ? <span className="block text-sm text-ink/60">ไม่มีรายการหักในสัปดาห์นี้</span>
-              : <List items={minus} sign="−" color="text-rust" />}
+              : <ItemList items={minusItems} sign="−" color="text-rust" />}
           </dt>
           <dd className="tnum font-medium text-rust">
             {pay.deductionsTotal > 0 ? `− ${num(pay.deductionsTotal)}` : "—"}
@@ -179,14 +205,19 @@ function Pay({ data }) {
         </div>
 
         <div className={`${row} text-lg`}>
-          <dt className="font-semibold">รับสุทธิ</dt>
+          <dt className="font-semibold">ประมาณรับสุทธิ</dt>
           <dd className="tnum font-semibold">{pay.net === null ? "—" : baht(pay.net)}</dd>
         </div>
       </dl>
 
       <ul className="mt-4 grid gap-1 list-disc pl-5 text-sm text-ink/70">
-        <li>คิดเงินจากชั่วโมงที่ทำงานจริงอย่างเดียว ไม่มีการกำหนดจำนวนวันทำงาน และไม่มีการหักเงินเพราะไม่ได้มาทำงานบางวัน</li>
+        <li>
+          คิดเงินจากชั่วโมงที่ทำงานจริง
+          {pay.hasSchedule ? " ภายในเวลาทำงานที่ผู้จัดการกำหนด" : ""}
+          {" "}ไม่มีการหักเงินอัตโนมัติเพราะไม่ได้มาทำงานบางวัน รายการหักเงินมาจากที่ผู้จัดการบันทึกเท่านั้น
+        </li>
         <li>วันที่ลืมกดออกงานจะไม่นับชั่วโมงของรอบนั้น ถ้ามีรายการนี้ให้แจ้งผู้จัดการ</li>
+        <li>เป็นตัวเลขประมาณการ ไม่รวมภาษี ประกันสังคม หรือรายการอื่น</li>
       </ul>
     </section>
   );
